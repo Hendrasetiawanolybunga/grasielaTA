@@ -1,0 +1,127 @@
+{% extends 'pelanggan/base.html' %}
+{% load humanize %}
+
+{% block title %}Riwayat Sewa - Pasir Mas{% endblock %}
+
+{% block content %}
+<style>
+    .table-custom-responsive {
+        font-size: 0.85rem; /* Mengecilkan font */
+    }
+    .table-custom-responsive th, .table-custom-responsive td {
+        white-space: nowrap; /* Mencegah teks turun ke bawah jika kolom sempit */
+        vertical-align: middle;
+    }
+    @media (max-width: 576px) {
+        .table-custom-responsive {
+            font-size: 0.75rem; /* Lebih kecil lagi di HP */
+        }
+    }
+    .currency-small {
+        font-size: 0.85rem;
+    }
+</style>
+<div class="row">
+    <div class="col-12">
+        <h1 class="mb-4 fw-bold text-navy">Riwayat Sewa</h1>
+    </div>
+</div>
+{% if penyewaan_list %}
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow-sm">
+                <div class="card-header bg-light py-3">
+                    <h5 class="mb-0 fw-bold text-navy">Daftar Sewa Anda</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Tanggal Pesan</th>
+                                    <th>Tanggal Acara</th>
+                                    <th>Tanggal Pembongkaran</th>
+                                    <th>Ongkir</th>
+                                    <th>Status</th>
+                                    <th>Total Bayar</th>
+                                    <th>Total Denda</th>
+                                    <th>Total Akhir Pembayaran</th>
+                                    <th>Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for penyewaan in penyewaan_list %}
+                                    <tr>
+                                        <td>{{ penyewaan.tanggalPesan|date:"d M Y" }}</td>
+                                        <td>{{ penyewaan.tanggalAcara|date:"d M Y" }}</td>
+                                        <td>{{ penyewaan.tanggalPembongkaranTerhitung|date:"d M Y" }}</td>
+                                        <td>Rp {{ penyewaan.ongkosKirim|intcomma }}</td>
+                                        <td>
+                                            {% if penyewaan.statusSewa == 'Pending' %}
+                                                <span class="badge bg-warning">Menunggu Konfirmasi</span>
+                                            {% elif penyewaan.statusSewa == 'Confirmed' %}
+                                                <span class="badge bg-info">Dikonfirmasi</span>
+                                            {% elif penyewaan.statusSewa == 'Completed' %}
+                                                <span class="badge bg-success">Selesai</span>
+                                            {% elif penyewaan.statusSewa == 'Cancelled' %}
+                                                <span class="badge bg-danger">Dibatalkan</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            {% if penyewaan.totalBayar %}
+                                                Rp {{ penyewaan.totalBayar|intcomma }}
+                                            {% else %}
+                                                -
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            {% if penyewaan.totalDenda > 0 %}
+                                                Rp {{ penyewaan.totalDenda|intcomma }}
+                                            {% else %}
+                                                -
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            {% if penyewaan.grandTotal > 0 %}
+                                                Rp {{ penyewaan.grandTotal|intcomma }}
+                                            {% else %}
+                                                -
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            {% if penyewaan.statusSewa == 'Pending' or penyewaan.statusSewa == 'Confirmed' %}
+                                                <form method="post" action="{% url 'cancel_order' penyewaan.idPenyewaan %}" style="display: inline;">
+                                                    {% csrf_token %}
+                                                    <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Apakah Anda yakin ingin membatalkan pesanan ini?')">Batalkan</button>
+                                                </form>
+                                            {% endif %}
+                                            {% if penyewaan.statusSewa == 'Cancelled' %}
+                                                <form method="post" action="{% url 'delete_order' penyewaan.idPenyewaan %}" style="display: inline;">
+                                                    {% csrf_token %}
+                                                    <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Apakah Anda yakin ingin menghapus pesanan ini dari riwayat?')">Hapus</button>
+                                                </form>
+                                            {% endif %}
+                                            <a href="{% url 'rental_detail' penyewaan.idPenyewaan %}" class="btn btn-sm btn-outline-yellow">Detail</a>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% else %}
+    <div class="card shadow">
+        <div class="card-body text-center py-5">
+            <i class="fas fa-history fa-3x text-muted mb-3"></i>
+            <h4 class="fw-bold text-navy">Belum Ada Riwayat Sewa</h4>
+            <p class="mb-4">Anda belum pernah melakukan penyewaan. Silakan sewa barang terlebih dahulu.</p>
+            <a href="{% url 'katalog_barang' %}" class="btn btn-yellow btn-lg">
+                <i class="fas fa-shopping-bag me-2"></i>Sewa Barang Sekarang
+            </a>
+        </div>
+    </div>
+{% endif %}
+{% endblock %}
